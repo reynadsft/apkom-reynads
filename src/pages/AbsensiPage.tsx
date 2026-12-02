@@ -220,6 +220,8 @@ export const AbsensiPage: React.FC<AbsensiPageProps> = ({
         qrCodePoint: manualQrInput.trim() || selectedQr,
       });
       stopCamera();
+    } catch {
+      // Error toast is handled in App.tsx
     } finally {
       setSubmitting(false);
     }
@@ -237,6 +239,8 @@ export const AbsensiPage: React.FC<AbsensiPageProps> = ({
         division: division.trim() || 'Uji Coba / Penilaian',
         type: 'Hadir',
       });
+    } catch {
+      // Error toast is handled in App.tsx
     } finally {
       setSubmitting(false);
     }
@@ -268,6 +272,8 @@ export const AbsensiPage: React.FC<AbsensiPageProps> = ({
       });
       setNotes('');
       setAttachment(null);
+    } catch {
+      // Error toast is handled in App.tsx
     } finally {
       setSubmitting(false);
     }

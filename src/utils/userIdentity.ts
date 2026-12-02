@@ -92,16 +92,18 @@ const SHORT_MONTHS = [
 
 export function formatIndonesianDate(dateInput: Date | string): string {
   const d = typeof dateInput === 'string' ? parseLocalDate(dateInput) : dateInput;
-  const dayName = INDONESIAN_DAYS[d.getDay()];
+  if (Number.isNaN(d.getTime())) return String(dateInput || '-');
+  const dayName = INDONESIAN_DAYS[d.getDay()] ?? '';
   const day = d.getDate();
-  const month = INDONESIAN_MONTHS[d.getMonth()];
+  const month = INDONESIAN_MONTHS[d.getMonth()] ?? '';
   const year = d.getFullYear();
   return `${dayName}, ${day} ${month} ${year}`;
 }
 
 export function formatShortDate(dateInput: Date | string): string {
   const d = typeof dateInput === 'string' ? parseLocalDate(dateInput) : dateInput;
-  return `${d.getDate()} ${SHORT_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  if (Number.isNaN(d.getTime())) return String(dateInput || '-');
+  return `${d.getDate()} ${SHORT_MONTHS[d.getMonth()] ?? ''} ${d.getFullYear()}`;
 }
 
 export function getTodayIsoDate(now: Date = new Date()): string {
@@ -125,6 +127,7 @@ export function formatLiveClockWithSeconds(now: Date = new Date()): string {
 }
 
 function parseLocalDate(dateStr: string): Date {
+  if (!dateStr) return new Date(NaN);
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
     const [y, m, d] = dateStr.split('-').map(Number);
     return new Date(y, m - 1, d);

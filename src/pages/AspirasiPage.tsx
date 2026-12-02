@@ -127,6 +127,8 @@ export const AspirasiPage: React.FC<AspirasiPageProps> = ({
       setTitle('');
       setMessage('');
       setAttachment(null);
+    } catch {
+      // Error toast is handled in App.tsx
     } finally {
       setSubmitting(false);
     }

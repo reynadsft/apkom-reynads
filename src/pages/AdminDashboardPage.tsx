@@ -160,6 +160,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       setInfoLocation('');
       setInfoSummary('');
       setInfoContent('');
+    } catch (err) {
+      onNotify(
+        'error',
+        'Gagal Mempublikasikan Informasi',
+        err instanceof Error ? err.message : 'Terjadi kesalahan saat menyimpan.'
+      );
     } finally {
       setSavingInfo(false);
     }
@@ -168,14 +174,30 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const handleCreateCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCategoryName.trim()) return;
-    await onAddCategory(newCategoryName.trim());
-    setNewCategoryName('');
+    try {
+      await onAddCategory(newCategoryName.trim());
+      setNewCategoryName('');
+    } catch (err) {
+      onNotify(
+        'error',
+        'Gagal Menambah Kategori',
+        err instanceof Error ? err.message : 'Terjadi kesalahan.'
+      );
+    }
   };
 
   const handleSaveAspirationUpdate = async (id: string) => {
-    await onUpdateAspiration(id, aspStatusDraft, aspResponseDraft);
-    setEditingAspId(null);
-    setAspResponseDraft('');
+    try {
+      await onUpdateAspiration(id, aspStatusDraft, aspResponseDraft);
+      setEditingAspId(null);
+      setAspResponseDraft('');
+    } catch (err) {
+      onNotify(
+        'error',
+        'Gagal Memperbarui Aspirasi',
+        err instanceof Error ? err.message : 'Terjadi kesalahan.'
+      );
+    }
   };
 
   const handleAddEmployee = async (e: React.FormEvent) => {
@@ -188,19 +210,27 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       );
       return;
     }
-    await onUpsertEmployee({
-      employeeId: empId.trim(),
-      fullName: empName.trim(),
-      email: empEmail.trim(),
-      division: empDiv.trim() || 'Operasional',
-      roleTitle: empRole.trim() || 'Staf Kantor',
-      location: empLoc.trim() || 'Kantor Pusat',
-      status: 'Aktif',
-    });
-    setEmpId('');
-    setEmpName('');
-    setEmpEmail('');
-    setEmpRole('');
+    try {
+      await onUpsertEmployee({
+        employeeId: empId.trim(),
+        fullName: empName.trim(),
+        email: empEmail.trim(),
+        division: empDiv.trim() || 'Operasional',
+        roleTitle: empRole.trim() || 'Staf Kantor',
+        location: empLoc.trim() || 'Kantor Pusat',
+        status: 'Aktif',
+      });
+      setEmpId('');
+      setEmpName('');
+      setEmpEmail('');
+      setEmpRole('');
+    } catch (err) {
+      onNotify(
+        'error',
+        'Gagal Menyimpan Data Karyawan',
+        err instanceof Error ? err.message : 'Terjadi kesalahan.'
+      );
+    }
   };
 
   const handleDownloadAttendanceCsv = () => {

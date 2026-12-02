@@ -183,8 +183,16 @@ export default function App() {
   };
 
   const handleMarkNotificationRead = async (id: string | 'all') => {
-    const res = await sapaApi.markNotificationRead(id);
-    setNotifications(res.notifications);
+    try {
+      const res = await sapaApi.markNotificationRead(id);
+      setNotifications(res.notifications);
+    } catch (err) {
+      showToast(
+        'error',
+        'Gagal Memperbarui Notifikasi',
+        err instanceof Error ? err.message : 'Terjadi kesalahan.'
+      );
+    }
   };
 
   const handleOpenNotificationTarget = async (notif: NotificationItem) => {
@@ -231,9 +239,17 @@ export default function App() {
 
   const handleDeleteInformation = async (id: string) => {
     if (!adminToken) return;
-    const res = await sapaApi.deleteInformation(adminToken, id);
-    setInformationList(res.information);
-    showToast('info', 'Informasi Dihapus', 'Item informasi telah dihapus.');
+    try {
+      const res = await sapaApi.deleteInformation(adminToken, id);
+      setInformationList(res.information);
+      showToast('info', 'Informasi Dihapus', 'Item informasi telah dihapus.');
+    } catch (err) {
+      showToast(
+        'error',
+        'Gagal Menghapus Informasi',
+        err instanceof Error ? err.message : 'Terjadi kesalahan.'
+      );
+    }
   };
 
   const handleAddCategory = async (name: string) => {

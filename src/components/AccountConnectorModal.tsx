@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BadgeCheck, Building2, Unlink, User, UserCheck, X } from 'lucide-react';
 import type { AccountSession } from '../types/sapa';
 import { extractAccountGreetingName } from '../utils/userIdentity';
@@ -27,6 +27,15 @@ export const AccountConnectorModal: React.FC<AccountConnectorModalProps> = ({
   const [division, setDivision] = useState(session.division ?? '');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setDisplayName(session.displayName ?? '');
+      setEmployeeId(session.employeeId ?? '');
+      setDivision(session.division ?? '');
+      setError(null);
+    }
+  }, [isOpen, session]);
 
   if (!isOpen) return null;
 

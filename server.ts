@@ -122,8 +122,13 @@ async function startServer() {
   app.get('/api/bootstrap', (req, res) => {
     const session = resolveAccountSession(req);
     const today = getTodayDateString();
+    const activeEmpId = session.employeeId || 'UJI-COBA';
     const todayRecord =
-      attendanceRecords.find((item) => item.date === today) || null;
+      attendanceRecords.find(
+        (item) => item.date === today && item.employeeId === activeEmpId
+      ) ||
+      attendanceRecords.find((item) => item.date === today) ||
+      null;
 
     res.json({
       session,
@@ -201,7 +206,7 @@ async function startServer() {
         : 'Uji Coba / Penilaian';
 
     const existingIndex = attendanceRecords.findIndex(
-      (r) => r.date === targetDate
+      (r) => r.date === targetDate && r.employeeId === cleanEmpId
     );
     const existing = existingIndex >= 0 ? attendanceRecords[existingIndex] : null;
     const nowTime = getCurrentTimeWIB();
@@ -571,7 +576,7 @@ async function startServer() {
     const distPath = path.resolve(__dirname, 'dist');
     if (fs.existsSync(distPath)) {
       app.use(express.static(distPath));
-      app.get('/{*path}', (_req, res) => {
+      app.get('*', (_req, res) => {
         res.sendFile(path.join(distPath, 'index.html'));
       });
     }
