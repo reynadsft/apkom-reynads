@@ -10,6 +10,7 @@ import type {
   InformationItem,
   NotificationItem,
 } from '../types/sapa';
+import { demoFallbackStore } from './demoFallbackStore';
 
 export interface BootstrapResponse {
   session: AccountSession;
@@ -22,24 +23,43 @@ export interface BootstrapResponse {
   employees: EmployeeProfile[];
 }
 
-async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options?.headers ?? {}),
-    },
-    ...options,
-  });
+async function requestWithFallback<T>(
+  url: string,
+  options: RequestInit | undefined,
+  fallbackFn: () => T
+): Promise<T> {
+  try {
+    const res = await fetch(url, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.headers ?? {}),
+      },
+      ...options,
+    });
 
-  const data = (await res.json()) as T & { error?: string };
-  if (!res.ok) {
-    throw new Error(data.error || `Permintaan gagal (${res.status})`);
+    const contentType = res.headers.get('content-type') || '';
+    if (res.status === 404 || !contentType.includes('application/json')) {
+      return fallbackFn();
+    }
+
+    const data = (await res.json()) as T & { error?: string };
+    if (!res.ok) {
+      throw new Error(data.error || `Permintaan gagal (${res.status})`);
+    }
+    return data;
+  } catch (err) {
+    if (err instanceof TypeError) {
+      return fallbackFn();
+    }
+    throw err;
   }
-  return data;
 }
 
 export const sapaApi = {
-  getBootstrap: () => requestJson<BootstrapResponse>('/api/bootstrap'),
+  getBootstrap: () =>
+    requestWithFallback<BootstrapResponse>('/api/bootstrap', undefined, () =>
+      demoFallbackStore.getBootstrap()
+    ),
 
   updateSessionProfile: (payload: {
     displayName?: string | null;
@@ -48,10 +68,14 @@ export const sapaApi = {
     division?: string | null;
     clear?: boolean;
   }) =>
-    requestJson<{ session: AccountSession }>('/api/session', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+    requestWithFallback<{ session: AccountSession }>(
+      '/api/session',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      () => demoFallbackStore.updateSessionProfile(payload)
+    ),
 
   submitAttendance: (payload: {
     action: 'checkin' | 'checkout' | 'absence';
@@ -64,14 +88,18 @@ export const sapaApi = {
     notes?: string;
     attachment?: AttachmentFile | null;
   }) =>
-    requestJson<{
+    requestWithFallback<{
       record: AttendanceRecord;
       attendanceHistory: AttendanceRecord[];
       notification: NotificationItem;
-    }>('/api/attendance', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+    }>(
+      '/api/attendance',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      () => demoFallbackStore.submitAttendance(payload)
+    ),
 
   submitAspiration: (payload: {
     category: AspirationCategory;
@@ -82,54 +110,75 @@ export const sapaApi = {
     senderEmployeeId?: string | null;
     attachment?: AttachmentFile | null;
   }) =>
-    requestJson<{
+    requestWithFallback<{
       aspiration: AspirationItem;
       notification: NotificationItem;
-    }>('/api/aspirations', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+    }>(
+      '/api/aspirations',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      () => demoFallbackStore.submitAspiration(payload)
+    ),
 
   markNotificationRead: (id: string | 'all') =>
-    requestJson<{ notifications: NotificationItem[] }>('/api/notifications/read', {
-      method: 'POST',
-      body: JSON.stringify({ id }),
-    }),
+    requestWithFallback<{ notifications: NotificationItem[] }>(
+      '/api/notifications/read',
+      {
+        method: 'POST',
+        body: JSON.stringify({ id }),
+      },
+      () => demoFallbackStore.markNotificationRead(id)
+    ),
 
   verifyAdminAccess: (accessCode: string) =>
-    requestJson<{ authorized: boolean; token: string }>('/api/admin/verify', {
-      method: 'POST',
-      body: JSON.stringify({ accessCode }),
-    }),
+    requestWithFallback<{ authorized: boolean; token: string }>(
+      '/api/admin/verify',
+      {
+        method: 'POST',
+        body: JSON.stringify({ accessCode }),
+      },
+      () => demoFallbackStore.verifyAdminAccess(accessCode)
+    ),
 
   createInformation: (
     adminToken: string,
     payload: Omit<InformationItem, 'id'>
   ) =>
-    requestJson<{ information: InformationItem[]; notification: NotificationItem }>(
+    requestWithFallback<{
+      information: InformationItem[];
+      notification: NotificationItem;
+    }>(
       '/api/admin/information',
       {
         method: 'POST',
         headers: { 'x-admin-token': adminToken },
         body: JSON.stringify(payload),
-      }
+      },
+      () => demoFallbackStore.createInformation(payload)
     ),
 
   deleteInformation: (adminToken: string, id: string) =>
-    requestJson<{ information: InformationItem[] }>(
+    requestWithFallback<{ information: InformationItem[] }>(
       `/api/admin/information/${encodeURIComponent(id)}`,
       {
         method: 'DELETE',
         headers: { 'x-admin-token': adminToken },
-      }
+      },
+      () => demoFallbackStore.deleteInformation(id)
     ),
 
   addCategory: (adminToken: string, name: string) =>
-    requestJson<{ categories: string[] }>('/api/admin/categories', {
-      method: 'POST',
-      headers: { 'x-admin-token': adminToken },
-      body: JSON.stringify({ name }),
-    }),
+    requestWithFallback<{ categories: string[] }>(
+      '/api/admin/categories',
+      {
+        method: 'POST',
+        headers: { 'x-admin-token': adminToken },
+        body: JSON.stringify({ name }),
+      },
+      () => demoFallbackStore.addCategory(name)
+    ),
 
   updateAspirationStatus: (
     adminToken: string,
@@ -137,19 +186,27 @@ export const sapaApi = {
     status: AspirationStatus,
     hrdResponse?: string
   ) =>
-    requestJson<{ aspirations: AspirationItem[]; notification: NotificationItem }>(
+    requestWithFallback<{
+      aspirations: AspirationItem[];
+      notification: NotificationItem;
+    }>(
       `/api/admin/aspirations/${encodeURIComponent(id)}`,
       {
         method: 'PATCH',
         headers: { 'x-admin-token': adminToken },
         body: JSON.stringify({ status, hrdResponse }),
-      }
+      },
+      () => demoFallbackStore.updateAspirationStatus(id, status, hrdResponse)
     ),
 
   upsertEmployee: (adminToken: string, employee: EmployeeProfile) =>
-    requestJson<{ employees: EmployeeProfile[] }>('/api/admin/employees', {
-      method: 'POST',
-      headers: { 'x-admin-token': adminToken },
-      body: JSON.stringify(employee),
-    }),
+    requestWithFallback<{ employees: EmployeeProfile[] }>(
+      '/api/admin/employees',
+      {
+        method: 'POST',
+        headers: { 'x-admin-token': adminToken },
+        body: JSON.stringify(employee),
+      },
+      () => demoFallbackStore.upsertEmployee(employee)
+    ),
 };
