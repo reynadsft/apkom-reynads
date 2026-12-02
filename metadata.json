@@ -1,0 +1,6 @@
+{
+  "name": "SAPA — Sarana Absensi, Aspirasi & Informasi",
+  "description": "Aplikasi portal karyawan perusahaan logistik untuk absensi harian, informasi dan pengumuman perusahaan, serta penyampaian aspirasi kerja.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
